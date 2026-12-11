@@ -26,6 +26,7 @@ export function TasksView() {
   const [saveError, setSaveError] = useState("");
   const [todayKey, setTodayKey] = useState(() => localDateKey(Date.now()));
   const [displayLimit, setDisplayLimit] = useState(240);
+  const [filter, setFilter] = useState<"all" | "today" | "overdue" | "future" | "completed">("all");
   const todayReference = timestampForLocalDateKey(todayKey);
   const todayStart = todayReference - 12 * 3_600_000;
   const tomorrowStart = todayReference + 12 * 3_600_000;
@@ -81,6 +82,14 @@ export function TasksView() {
     ...timeline.completed,
   ].slice(0, displayLimit).map((task) => task.id)), [displayLimit, timeline]);
   const loadMoreLabel = ({ "zh-TW": "顯示更多待辦", "zh-CN": "显示更多待办", en: "Show more tasks", ja: "さらに表示", ko: "더 보기" } as const)[language];
+  const filterLabels = ({
+    "zh-TW": { all: "全部", today: "今天", overdue: "已過期", future: "接下來", completed: "已完成", todayProgress: (done: number, total: number) => `進度 ${done}/${total}` },
+    "zh-CN": { all: "全部", today: "今天", overdue: "已过期", future: "接下来", completed: "已完成", todayProgress: (done: number, total: number) => `进度 ${done}/${total}` },
+    en: { all: "All", today: "Today", overdue: "Overdue", future: "Upcoming", completed: "Completed", todayProgress: (done: number, total: number) => `${done}/${total} done` },
+    ja: { all: "すべて", today: "今日", overdue: "期限切れ", future: "これから", completed: "完了", todayProgress: (done: number, total: number) => `${done}/${total} 完了` },
+    ko: { all: "전체", today: "오늘", overdue: "기한 지남", future: "예정", completed: "완료됨", todayProgress: (done: number, total: number) => `${done}/${total} 완료` },
+  } as const)[language];
+  const totalTasks = activeCount + taskCounts.completed;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -140,7 +149,7 @@ export function TasksView() {
     return <article key={task.id} data-task-id={task.id} data-task-depth={depth} style={{ "--task-depth": Math.min(depth, 4) } as CSSProperties} className={`${task.done ? "is-done" : ""} ${depth ? "is-subtask" : ""} ${extraClass}`.trim()} onContextMenu={(event) => showContextMenuFromPointer(event, { kind: "task", id: task.id })}>
       <button type="button" className="task-check" aria-label={task.done ? t("tasks.reopen") : t("tasks.markDone")} onClick={() => setTaskDone(task.id, !task.done)}>{task.done ? <CheckCircle2 size={19} /> : <Circle size={19} />}</button>
       <span><b>{task.title}</b><small>{depth > 0 && <em className="task-subtask-label"><ListTree size={11} />{hierarchyCopy.subtask}</em>}{task.dueAt && <><CalendarDays size={12} />{meta}</>}{!task.dueAt && <><Clock3 size={12} />{meta}</>}{task.recurrence && <em className="task-recurrence-label" aria-label={language.startsWith("zh") ? "循環任務" : "Recurring task"}><Repeat2 size={11} />{task.recurrence.frequency === "daily" ? (language.startsWith("zh") ? "每天" : "Daily") : task.recurrence.frequency === "weekly" ? (language.startsWith("zh") ? "每週" : "Weekly") : (language.startsWith("zh") ? `每月 ${task.recurrence.day} 日` : `Monthly · ${task.recurrence.day}`)}</em>}{task.cardId && <em><FileText size={11} />{taskCopy.fromNote}</em>}{progress.total > 0 && <em className="task-subtask-progress"><ListTree size={11} />{hierarchyCopy.progress(progress.done, progress.total)}</em>}</small></span>
-      {isAndroid() && <button className="task-more" type="button" aria-label={`${task.title} · ${t("nav.primary")}`} onClick={event=>{const rect=event.currentTarget.getBoundingClientRect();showContextMenu({kind:"task",id:task.id},rect.right,rect.bottom)}}><MoreHorizontal size={19}/></button>}
+      <button className="task-more" type="button" aria-label={`${task.title} · ${t("nav.primary")}`} onClick={event=>{event.stopPropagation();const rect=event.currentTarget.getBoundingClientRect();showContextMenu({kind:"task",id:task.id},rect.right,rect.bottom)}}><MoreHorizontal size={18}/></button>
     </article>;
   }
 
@@ -177,37 +186,52 @@ export function TasksView() {
       </form>
       {saveError && <p role="alert">{saveError}</p>}
 
+      {totalTasks > 0 && (
+        <div className="task-filter-pills" role="tablist" aria-label={t("nav.tasks")}>
+          <button type="button" role="tab" aria-selected={filter === "all"} className={filter === "all" ? "is-active" : ""} onClick={() => setFilter("all")}><span>{filterLabels.all}</span><b>{activeCount}</b></button>
+          <button type="button" role="tab" aria-selected={filter === "today"} className={filter === "today" ? "is-active" : ""} onClick={() => setFilter("today")}><span>{filterLabels.today}</span><b>{taskCounts.today}</b></button>
+          {taskCounts.overdue > 0 && <button type="button" role="tab" aria-selected={filter === "overdue"} className={filter === "overdue" ? "is-active" : ""} onClick={() => setFilter("overdue")}><span>{filterLabels.overdue}</span><b>{taskCounts.overdue}</b></button>}
+          {taskCounts.future > 0 && <button type="button" role="tab" aria-selected={filter === "future"} className={filter === "future" ? "is-active" : ""} onClick={() => setFilter("future")}><span>{filterLabels.future}</span><b>{taskCounts.future}</b></button>}
+          {taskCounts.completed > 0 && <button type="button" role="tab" aria-selected={filter === "completed"} className={filter === "completed" ? "is-active" : ""} onClick={() => setFilter("completed")}><span>{filterLabels.completed}</span><b>{taskCounts.completed}</b></button>}
+        </div>
+      )}
+
       <div className="task-groups task-timeline">
-        <section className="task-section task-today-segment" data-task-segment="today">
+        {(filter === "all" || filter === "today") && <section className="task-section task-today-segment" data-task-segment="today">
           <header>
             <div className="task-today-date"><b>{todayDate.getDate()}</b><span>{formatWeekday(todayDate.getTime())}</span></div>
             <div className="task-section-copy"><span><Sunrise size={14} />{taskCopy.todayTitle}</span><h3>{taskCopy.todayLead}</h3></div>
             <strong>{taskCopy.taskCount(taskCounts.today)}</strong>
           </header>
-          {taskCounts.today > 0 ? <div className="task-section-list">{timeline.today.filter((task) => displayedTaskIds.has(task.id)).map((task) => taskBranch(task, taskCopy.dueToday, "is-today"))}</div> : <div className="task-section-empty"><Check size={17} /><span>{taskCopy.todayEmpty}</span></div>}
-        </section>
+          {totalTasks > 0 && taskCounts.completed > 0 && (
+            <div className="task-today-progress">
+              <div aria-hidden="true"><i style={{ width: `${Math.round((taskCounts.completed / totalTasks) * 100)}%` }} /></div>
+              <span>{filterLabels.todayProgress(taskCounts.completed, totalTasks)}</span>
+            </div>
+          )}
+          {taskCounts.today > 0 ? <div className="task-section-list">{timeline.today.filter((task) => displayedTaskIds.has(task.id)).map((task) => taskBranch(task, taskCopy.dueToday, "is-today"))}</div> : <div className="task-section-empty"><Check size={17} /><span>{totalTasks === 0 ? t("tasks.none") : taskCopy.todayEmpty}</span></div>}
+        </section>}
 
-        {taskCounts.overdue > 0 && <section className="task-section task-overdue-segment" data-task-segment="overdue">
+        {(filter === "all" || filter === "overdue") && taskCounts.overdue > 0 && <section className="task-section task-overdue-segment" data-task-segment="overdue">
           <header className="task-section-heading"><span><AlertTriangle size={15} /></span><div><h3>{taskCopy.overdueTitle}</h3><p>{taskCopy.overdueLead}</p></div><strong>{taskCopy.taskCount(taskCounts.overdue)}</strong></header>
           <div className="task-date-stack">{timeline.overdue.map((group) => dateGroup(group, "overdue"))}</div>
         </section>}
 
-        {taskCounts.future > 0 && <section className="task-section task-future-segment" data-task-segment="future">
+        {(filter === "all" || filter === "future") && taskCounts.future > 0 && <section className="task-section task-future-segment" data-task-segment="future">
           <header className="task-section-heading"><span><CalendarDays size={15} /></span><div><h3>{taskCopy.futureTitle}</h3><p>{taskCopy.futureLead}</p></div><strong>{taskCopy.taskCount(taskCounts.future)}</strong></header>
           <div className="task-date-stack">{timeline.future.map((group) => dateGroup(group, "future"))}</div>
         </section>}
 
-        {taskCounts.noDate > 0 && <section className="task-section task-no-date-segment" data-task-segment="no-date">
+        {filter === "all" && taskCounts.noDate > 0 && <section className="task-section task-no-date-segment" data-task-segment="no-date">
           <header className="task-section-heading"><span><Clock3 size={15} /></span><div><h3>{taskCopy.noDateTitle}</h3><p>{taskCopy.noDateLead}</p></div><strong>{taskCopy.taskCount(taskCounts.noDate)}</strong></header>
           <div className="task-section-list">{timeline.noDate.filter((task) => displayedTaskIds.has(task.id)).map((task) => taskBranch(task, t("tasks.noDue")))}</div>
         </section>}
 
-        {taskCounts.completed > 0 && <section className="task-section task-completed-segment" data-task-segment="completed">
+        {(filter === "all" || filter === "completed") && taskCounts.completed > 0 && <section className="task-section task-completed-segment" data-task-segment="completed">
           <header className="task-section-heading"><span><CheckCircle2 size={15} /></span><div><h3>{t("tasks.completed")}</h3><p>{taskCopy.completedLead}</p></div><strong>{taskCopy.taskCount(taskCounts.completed)}</strong></header>
           <div className="task-section-list">{timeline.completed.filter((task) => displayedTaskIds.has(task.id)).map((task) => taskBranch(task, t("tasks.completed")))}</div>
         </section>}
 
-        {activeCount === 0 && taskCounts.completed === 0 && <div className="inline-empty"><Check size={18} /><span>{t("tasks.none")}</span></div>}
         {displayedTaskIds.size < taskCounts.active + taskCounts.completed && <button type="button" className="content-load-more" onClick={() => setDisplayLimit((value) => value + 240)}>{loadMoreLabel}</button>}
       </div>
     </div>

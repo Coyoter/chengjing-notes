@@ -1,7 +1,7 @@
 import { useLocalOnly } from "../lib/localOnly";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { BrainCircuit, Feather, MoreHorizontal, Pin, Sparkles } from "lucide-react";
+import { BrainCircuit, Feather, MoreHorizontal, Pin, Search, Sparkles } from "lucide-react";
 import { createFragment, db } from "../db";
 import { captureInboxCards, captureInboxCount } from "../lib/captureCards";
 import { useAppStore } from "../store";
@@ -10,6 +10,7 @@ import { showContextMenuFromButton, showContextMenuFromPointer } from "../lib/co
 import { useI18n } from "../hooks/useI18n";
 import { isWindows } from "../lib/platform";
 import { TagPicker } from "../components/TagPicker";
+import { includesQuery } from "../lib/searchRecords";
 
 export function FragmentsView() {
   const localOnly = useLocalOnly();
@@ -22,10 +23,24 @@ export function FragmentsView() {
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [draftTagIds, setDraftTagIds] = useState<string[]>([]);
+  const [filterQuery, setFilterQuery] = useState("");
+  const [pinnedOnly, setPinnedOnly] = useState(false);
   const setView = useAppStore((state) => state.setView);
   const openCard = useAppStore((state) => state.openCard);
   const { language, t } = useI18n();
   const loadMoreLabel = ({ "zh-TW": "顯示更多未整理卡片", "zh-CN": "显示更多未整理卡片", en: "Show more unfiled cards", ja: "未整理カードをさらに表示", ko: "미분류 카드 더 보기" } as const)[language];
+  const filterCopy = ({
+    "zh-TW": { search: "篩選片語…", pinnedOnly: "僅看置頂" },
+    "zh-CN": { search: "筛选片语…", pinnedOnly: "仅看置顶" },
+    en: { search: "Filter thoughts…", pinnedOnly: "Pinned only" },
+    ja: { search: "ひとことを絞り込み…", pinnedOnly: "ピン留めのみ" },
+    ko: { search: "단상 필터링…", pinnedOnly: "고정됨만" },
+  } as const)[language];
+  const visibleCards = useMemo(() => cards.filter((card) => {
+    if (pinnedOnly && !card.favorite) return false;
+    if (filterQuery.trim() && !includesQuery(`${card.title} ${card.plainText}`, filterQuery, language)) return false;
+    return true;
+  }), [cards, filterQuery, language, pinnedOnly]);
 
   async function save() {
     const text = value.trim();
@@ -53,7 +68,13 @@ export function FragmentsView() {
     </section>
     <section className="fragment-stream" aria-label={t("fragments.list")}>
       <header><span>{t("fragments.neurons", { count: totalCount })}</span><p>{t("fragments.hint")}</p></header>
-      {cards.map((card) => <article key={card.id} data-capture-card-id={card.id} className={card.favorite ? "is-pinned" : ""}
+      {totalCount > 0 && (
+        <div className="fragment-stream-controls">
+          <label className="inline-search"><Search size={14} /><input value={filterQuery} onChange={(event) => setFilterQuery(event.target.value)} placeholder={filterCopy.search} /></label>
+          <button type="button" className={`fragment-pin-filter ${pinnedOnly ? "is-active" : ""}`} aria-pressed={pinnedOnly} onClick={() => setPinnedOnly((v) => !v)}><Pin size={13} /><span>{filterCopy.pinnedOnly}</span></button>
+        </div>
+      )}
+      {visibleCards.map((card) => <article key={card.id} data-capture-card-id={card.id} className={card.favorite ? "is-pinned" : ""}
         onDoubleClick={() => openCard(card.id)} onContextMenu={(event) => showContextMenuFromPointer(event, { kind: "card", id: card.id })}>
         <div className="fragment-dot" aria-hidden="true" />
         <div><p>{card.plainText || card.title}</p>
@@ -62,7 +83,7 @@ export function FragmentsView() {
         </div>
         <button type="button" className="bare-button" aria-label={t("fragments.more")} onClick={(event) => showContextMenuFromButton(event, { kind: "card", id: card.id })}><MoreHorizontal size={17} /></button>
       </article>)}
-      {cards.length < totalCount && <button type="button" className="content-load-more" onClick={() => setVisibleLimit((value) => value + 160)}>{loadMoreLabel}</button>}
+      {cards.length < totalCount && !filterQuery.trim() && !pinnedOnly && <button type="button" className="content-load-more" onClick={() => setVisibleLimit((value) => value + 160)}>{loadMoreLabel}</button>}
       {totalCount === 0 && <div className="fragment-empty"><Feather size={26} /><h3>{t("fragments.empty")}</h3><p>{t("fragments.emptyDescription")}</p></div>}
     </section>
   </div>;

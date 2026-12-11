@@ -40,6 +40,11 @@ export function JournalView() {
   }, []);
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, index) => dayjs(journalDate).add(index - 3, "day")), [journalDate]);
+  const dayKeys = useMemo(() => days.map((date) => date.format("YYYY-MM-DD")), [days]);
+  const daysWithEntries = useLiveQuery(async () => {
+    const entries = await db.cards.where("journalDate").anyOf(dayKeys).filter((card) => isActiveCard(card) && card.plainText.trim().length > 0).toArray();
+    return new Set(entries.map((entry) => entry.journalDate).filter(Boolean) as string[]);
+  }, [dayKeys.join("|")], new Set<string>());
 
   if (!isActiveCard(journal) || journal.journalDate !== journalDate) return <div className="workspace-loading">{t("journal.opening")}</div>;
   const currentJournalId = journal.id;
@@ -68,11 +73,16 @@ export function JournalView() {
         <div className="journal-calendar-strip">
           <button type="button" className="icon-button" aria-label={t("journal.previous")} onClick={() => setJournalDate(dayjs(journalDate).subtract(1, "day").format("YYYY-MM-DD"))}><ChevronLeft size={17} /></button>
           <div className="journal-week-days">
-            {days.map((date) => (
-              <button type="button" key={date.format("YYYY-MM-DD")} className={date.format("YYYY-MM-DD") === journalDate ? "is-active" : ""} aria-label={new Intl.DateTimeFormat(intlLocale, { year: "numeric", month: "long", day: "numeric", weekday: "long" }).format(date.toDate())} onClick={() => setJournalDate(date.format("YYYY-MM-DD"))}>
-                <span>{date.locale(dayjsLocale).format("dd")}</span><b>{new Intl.DateTimeFormat(intlLocale, { month: "numeric", day: "numeric" }).format(date.toDate())}</b>
-              </button>
-            ))}
+            {days.map((date) => {
+              const key = date.format("YYYY-MM-DD");
+              const active = key === journalDate;
+              const hasEntry = daysWithEntries.has(key);
+              return (
+                <button type="button" key={key} className={`${active ? "is-active" : ""} ${hasEntry ? "has-entry" : ""}`.trim()} aria-label={new Intl.DateTimeFormat(intlLocale, { year: "numeric", month: "long", day: "numeric", weekday: "long" }).format(date.toDate())} onClick={() => setJournalDate(key)}>
+                  <span>{date.locale(dayjsLocale).format("dd")}</span><b>{new Intl.DateTimeFormat(intlLocale, { month: "numeric", day: "numeric" }).format(date.toDate())}</b>
+                </button>
+              );
+            })}
           </div>
           <button type="button" className="icon-button" aria-label={t("journal.next")} onClick={() => setJournalDate(dayjs(journalDate).add(1, "day").format("YYYY-MM-DD"))}><ChevronRight size={17} /></button>
           <div className="journal-date-navigation-actions">

@@ -13,6 +13,8 @@ import {
   Info,
   Link2,
   MapPin,
+  Maximize2,
+  Minimize2,
   MoreHorizontal,
   PanelsTopLeft,
   Pin,
@@ -57,7 +59,7 @@ function AttachmentPreview({ attachment, downloadLabel, onRemove }: { attachment
   return <StandardAttachmentPreview attachment={attachment} downloadLabel={downloadLabel} />;
 }
 
-export function CardEditorPanel() {
+export function CardEditorPanel({ zenMode = false, onToggleZen }: { zenMode?: boolean; onToggleZen?: () => void }) {
   const localOnly = useLocalOnly();
   const cardId = useAppStore((state) => state.selectedCardId);
   const inactiveAccess = useAppStore((state) => state.inactiveCardAccessId);
@@ -95,6 +97,9 @@ export function CardEditorPanel() {
   const pendingTitle = useRef<(() => void) | null>(null);
   const titleComposing = useRef(false);
   const propertyCopy = getCardPropertyCopy(language);
+  const zenLabel = zenMode
+    ? ({ "zh-TW": "結束專注模式", "zh-CN": "退出专注模式", en: "Exit focus mode", ja: "集中モードを終了", ko: "집중 모드 종료" } as const)[language]
+    : ({ "zh-TW": "專注寫作模式", "zh-CN": "专注写作模式", en: "Focus writing mode", ja: "集中執筆モード", ko: "집중 쓰기 모드" } as const)[language];
 
   useEffect(() => {
     if (!titleComposing.current) setTitleDraft(card?.title || "");
@@ -195,6 +200,9 @@ export function CardEditorPanel() {
       <header className="panel-header">
         <div className="card-focus-heading"><button type="button" className="card-back-button" onClick={close}><ArrowLeft size={15} /><span>{view === "kanban" ? t("nav.kanban") : view === "boards" ? t("nav.boards") : t("card.backToLibrary")}</span></button><div className="panel-breadcrumb"><span>{localizedKindLabel(card.kind, language)}</span><i /> <span>{card.state === "inbox" ? t("card.inbox") : card.state === "archived" ? t("card.archive") : card.state === "trash" ? t("card.trash") : t("card.library")}</span></div></div>
         <div>
+          {onToggleZen && window.chengjing?.platform !== "android" && (
+            <button type="button" className={zenMode ? "icon-button is-active" : "icon-button"} onClick={onToggleZen} aria-label={zenLabel} aria-pressed={zenMode} title={zenLabel}>{zenMode ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>
+          )}
           <button type="button" className="icon-button" onClick={captureHighlight} aria-label={t("card.captureHighlight")} title={t("card.captureHighlight")}><Highlighter size={16} /></button>
           <button type="button" className={card.favorite ? "icon-button is-active" : "icon-button"} onClick={() => update({ favorite: !card.favorite })} aria-label={card.favorite ? t("card.unpin") : t("card.pin")} title={card.favorite ? t("card.unpin") : t("card.pin")}><Pin size={16} fill={card.favorite ? "currentColor" : "none"} /></button>
           <button type="button" className="icon-button" data-card-menu-trigger aria-label={t("card.more")} title={t("card.more")} onClick={(event) => showContextMenuFromButton(event, { kind: "card", id: card.id })}><MoreHorizontal size={17} /></button>

@@ -29,7 +29,7 @@ export function CardListItem({ card, compact = false }: { card: CardRecord; comp
         <footer>
           <span>{localizedKindLabel(card.kind, language)}</span>
           <span>{relativeTime(card.updatedAt, language)}</span>
-          {tags.slice(0, 3).map((tag) => <i key={tag!.id} className={`tone-${tag!.color}`}>{tag!.name}</i>)}
+          {tags.slice(0, 3).map((tag) => <i key={tag!.id} className={`tone-${tag!.color}`}><span className="card-tag-dot" aria-hidden="true" />{tag!.name}</i>)}
         </footer>
       </div>
       <button type="button" className="bare-button item-more" aria-label={t("library.more", { title: card.title })} onClick={(event) => showContextMenuFromButton(event, { kind: "card", id: card.id })}>

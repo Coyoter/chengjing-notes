@@ -95,7 +95,11 @@ html[data-platform="android"] .window-drag-region { display: none; }
   .mobile-nav button.active::after { content:""; position:absolute; bottom:0; height:3px; width:18px; border-radius:2px; background:var(--accent); }
   .mobile-header > span { display:flex; align-items:center; gap:12px; }
   .mobile-header small { font-size:calc(9px * var(--font-scale)); letter-spacing:0.16em; color:var(--text-muted); font-weight:500; }
-  html[data-platform="android"] .app-main:has(.mobile-capture-page) .topbar { display:none; }
+  html[data-platform="android"] .app-main:has(.mobile-capture-page) .topbar,
+  html[data-platform="android"] .app-main:has(.library-layout) .topbar,
+  html[data-platform="android"] .app-main:has(.journal-layout) .topbar,
+  html[data-platform="android"] .app-main:has(.highlights-page) .topbar,
+  html[data-platform="android"] .app-main:has(.settings-page) .topbar { display:none; }
   html[data-platform="android"] .library-card-menu { opacity:1; width:44px; height:44px; }
   html[data-platform="android"] .today-page, html[data-platform="android"] .fragments-page, html[data-platform="android"] .tasks-page, html[data-platform="android"] .highlights-page, html[data-platform="android"] .settings-page { padding:20px 16px 32px; }
   html[data-platform="android"] .page-intro h2, html[data-platform="android"] .today-hero h2 { font-size:calc(26px * var(--font-scale)); }
@@ -121,8 +125,19 @@ html[data-platform="android"] .window-drag-region { display: none; }
   html[data-platform="android"] :is(.library-organizer,.database-sidebar).is-open { visibility:visible; transform:translateY(0); }
   html[data-platform="android"] :is(.library-organizer,.database-sidebar) > .mobile-organizer-close { display:grid; position:absolute; top:8px; right:12px; width:44px; height:44px; place-items:center; padding:0; border:0; background:none; }
   html[data-platform="android"] :is(.library-organizer,.database-sidebar) button { min-height:44px; }
-  html[data-platform="android"] .library-content { flex:1; min-height:0; padding:16px 16px 28px; }
-  html[data-platform="android"] .library-content .page-intro { margin-bottom:16px; }
+  html[data-platform="android"] .library-content { flex:1; min-height:0; padding:8px 16px 28px; }
+  html[data-platform="android"] .library-content .page-intro { margin-bottom:12px; }
+  html[data-platform="android"] .library-content .page-intro p { display:none; }
+  html[data-platform="android"] .library-toolbar-row { gap:8px; margin-bottom:10px; }
+  html[data-platform="android"] .library-unified-tools > label { height:40px; }
+  html[data-platform="android"] .library-content .filter-bar { margin-bottom:10px; }
+  html[data-platform="android"] .kind-filter-strip { margin-bottom:12px; }
+  html[data-platform="android"] .url-capture-bar { min-height:42px; padding:4px 6px 4px 12px; margin-bottom:10px; }
+  html[data-platform="android"] .url-capture-bar button { min-height:34px; }
+  html[data-platform="android"] .task-groups article .task-more { opacity:1; width:48px; height:48px; flex-basis:48px; }
+  html[data-platform="android"] .mobile-directory button.mobile-directory-item { padding:12px 10px; border-radius:14px; transition:background-color 140ms ease; }
+  html[data-platform="android"] .mobile-directory button.mobile-directory-item.is-current { background:var(--accent-soft); }
+  html[data-platform="android"] .quick-command-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
   html[data-platform="android"] .library-grid.is-list .library-card { display:flex; min-height:160px; gap:10px; }
   html[data-platform="android"] .library-grid.is-list .library-card-menu { top:35px; transform:none; }
   html[data-platform="android"] .url-capture-bar { flex-wrap:wrap; height:auto; padding:10px; gap:8px; }

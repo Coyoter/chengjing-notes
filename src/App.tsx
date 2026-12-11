@@ -92,6 +92,7 @@ export function App() {
   const importOpen = useAppStore((state) => state.importOpen);
   const [createCardLoaded, setCreateCardLoaded] = useState(false);
   const [importLoaded, setImportLoaded] = useState(false);
+  const [cardZenMode, setCardZenMode] = useState(false);
   const setCommandOpen = useAppStore((state) => state.setCommandOpen);
   const setCreateCardOpen = useAppStore((state) => state.setCreateCardOpen);
   const setImportOpen = useAppStore((state) => state.setImportOpen);
@@ -235,6 +236,13 @@ export function App() {
 
   useEffect(() => { if (createCardOpen) setCreateCardLoaded(true); }, [createCardOpen]);
   useEffect(() => { if (importOpen) setImportLoaded(true); }, [importOpen]);
+  useEffect(() => { if (!selectedCardId) setCardZenMode(false); }, [selectedCardId]);
+  useEffect(() => {
+    if (!cardZenMode) return;
+    const onEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setCardZenMode(false); };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [cardZenMode]);
 
   if (!ready) {
     if(android&&!startupError)return <main className="android-launch-placeholder" aria-label={t("app.launchAria")} aria-busy="true"/>;
@@ -260,13 +268,13 @@ export function App() {
         <AnimatePresence>
           {selectedCardId && (
             <motion.section
-              className="card-focus-layer"
+              className={`card-focus-layer${cardZenMode ? " is-zen" : ""}`}
               initial={android && reducedMotion ? false : android ? { opacity: 1, x: "100%" } : { opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0, x: 0 }}
               exit={window.chengjing?.platform === "android" ? { opacity: 1, x: "100%" } : { opacity: 0, y: 4 }}
               transition={android ? reducedMotion ? mobileMotion.reduced : mobileMotion.sheet : { duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
             >
-              <Suspense fallback={null}><CardEditorPanel /></Suspense>
+              <Suspense fallback={null}><CardEditorPanel zenMode={cardZenMode} onToggleZen={() => setCardZenMode((value) => !value)} /></Suspense>
             </motion.section>
           )}
         </AnimatePresence>
